@@ -1,3 +1,7 @@
+- name: Check Kotlin source
+        run: |
+          echo "Checking MainScreen.kt"
+          find extracted -name MainScreen.kt -exec sh -c 'echo "FILE: $1"; grep -n "Text(" "$1"' _ {} \;
 
 name: Build Bulbasaur APK
 
