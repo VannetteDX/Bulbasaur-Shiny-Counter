@@ -16,17 +16,22 @@ jobs:
         run: |
           ZIP=$(find . -maxdepth 1 -iname "*.zip" | head -n 1)
           if [ -z "$ZIP" ]; then
-            echo "No project ZIP found"
+            echo "Project ZIP not found"
             exit 1
           fi
+
           mkdir extracted
           unzip -q "$ZIP" -d extracted
-          GRADLEW=$(find extracted -name gradlew -type f | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "Gradle wrapper not found"
+
+          SETTINGS=$(find extracted -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "Android Gradle settings file not found"
+            find extracted -maxdepth 4 -type f
             exit 1
           fi
-          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
+
+          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -34,11 +39,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
